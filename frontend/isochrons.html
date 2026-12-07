@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/static/css/watchhair.css" />
 </head>
 <body>
-<aside class="timeline"><span class="brand">游丝校准台</span><a href="/movements.html">机芯入台</a><a href="/hairs.html">游丝选配</a><a href="/balances.html">摆轮装校</a><a href="/isochrons.html" class="active">等时性测</a><a href="/positions.html">位差测</a><a href="/temps.html">温度补偿</a><a href="/rates.html">走时走字</a><a href="/certs.html">出厂检定签</a><button type="button" id="btn-logout">退出登录</button></aside>
+<aside class="timeline"><span class="brand">游丝校准台</span><a href="/movements.html">机芯入台</a><a href="/hairs.html">游丝选配</a><a href="/balances.html">摆轮装校</a><a href="/freeze.html">静置只读窗</a><a href="/isochrons.html" class="active">等时性测</a><a href="/positions.html">位差测</a><a href="/temps.html">温度补偿</a><a href="/rates.html">走时走字</a><a href="/certs.html">出厂检定签</a><button type="button" id="btn-logout">退出登录</button></aside>
   <div class="page-main">
 
     <header>
@@ -16,19 +16,34 @@
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
+
     <section class="card">
-      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
+      <div class="card-head">
+        <h2>等时待办 · 只读窗集合</h2>
+        <button type="button" id="btn-refresh-todo">刷新待办</button>
+      </div>
+      <p class="muted">等时改读<strong>静置只读窗集合</strong>：只有完成态与只读窗捆死的摆轮才进入待办；无窗完成（假绿）在此同拒。</p>
+      <div id="todo-box"><p class="muted">加载待办…</p></div>
+    </section>
+
+    <section class="card">
+      <h2>等时性测读序列（来自冻结只读窗）</h2>
+      <div id="sequence-box"><p class="muted">只读窗未落则测读序列为空。</p></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>在仓等时记录</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
     </section>
     <section class="card">
-      <h2>本工序写入</h2>
+      <h2>本工序写入（须挂已冻只读窗）</h2>
       <form id="action-form" class="grid-form" data-write-only>
         <label>iso_no<input name="iso_no" type="text" required /></label>
-        <label>bal_no<input name="bal_no" type="text" required /></label>
-        <label>delta_s<input name="delta_s" type="number" required /></label>
-        <label>status<input name="status" type="text" required /></label>
+        <label>bal_no（可从待办选择）<input name="bal_no" id="iso-bal-no" list="bal-options" type="text" required /><datalist id="bal-options"></datalist></label>
+        <label>delta_s<input name="delta_s" type="number" step="any" required /></label>
+        <label>status<input name="status" type="text" required placeholder="待测/已完成" /></label>
         <label>note<input name="note" type="text" /></label>
-        <button type="submit" data-write-only>提交写入</button>
+        <button type="submit" data-write-only>提交等时测读</button>
       </form>
     </section>
     <section class="card">

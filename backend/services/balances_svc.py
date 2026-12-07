@@ -53,7 +53,7 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
     return item
 
 
-def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
+def update_status(item_id: int, status: str, actor: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
     if not status:
         raise ValueError("状态不能为空")
     from services.policy import transition_note, validate_status
@@ -61,6 +61,14 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     old = get_item(item_id)
     if not old:
         raise ValueError("记录不存在")
+    # watchhair-10：拨『已完成』就是完成落账，必须与静置只读窗捆死（甲轨）。
+    # 缺窗时 freeze_svc 抛 FreezeError（ValueError 子类），本函数不做任何写入，
+    # 整笔回滚语义由 freeze_svc 的立即事务保证。
+    if status == "已完成":
+        from services import freeze_svc
+        payload = dict(body or {})
+        result = freeze_svc.complete_balance(item_id, payload, actor)
+        return result["item"]
     with connect() as conn:
         conn.execute(
             "UPDATE balance_fit SET status=?, updated_at=? WHERE id=?",
@@ -72,6 +80,12 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     if not item:
         raise ValueError("记录不存在")
     return item
+
+
+def complete_item(item_id: int, payload: dict[str, Any] | None, actor: str) -> dict[str, Any]:
+    """摆轮装校页『点完成』专用口：完成态 + 静置只读窗同账捆死。"""
+    from services import freeze_svc
+    return freeze_svc.complete_balance(item_id, payload or {}, actor)
 
 
 def search_keyword(kw: str) -> list[dict[str, Any]]:

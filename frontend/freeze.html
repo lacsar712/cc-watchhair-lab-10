@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>钟表游丝校准台 · 静置只读窗附页</title>
+  <link rel="stylesheet" href="/static/css/watchhair.css" />
+</head>
+<body>
+<aside class="timeline"><span class="brand">游丝校准台</span><a href="/movements.html">机芯入台</a><a href="/hairs.html">游丝选配</a><a href="/balances.html">摆轮装校</a><a href="/freeze.html" class="active">静置只读窗</a><a href="/isochrons.html">等时性测</a><a href="/positions.html">位差测</a><a href="/temps.html">温度补偿</a><a href="/rates.html">走时走字</a><a href="/certs.html">出厂检定签</a><button type="button" id="btn-logout">退出登录</button></aside>
+  <div class="page-main">
+    <header>
+      <h1>静置只读窗附页 · 账实联查</h1>
+      <p class="muted">完成态与静置只读窗同账捆死；禁止「完成有、窗无」。等时待办只读本页窗集合，未冻序列沉入只读归档层。</p>
+      <p id="session-banner" class="muted">加载会话…</p>
+    </header>
+    <div id="flash-bar" class="flash hidden"></div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>账实联查</h2>
+        <div class="row">
+          <button type="button" id="btn-sweep" data-write-only>未冻序列沉入归档层</button>
+          <button type="button" id="btn-refresh">刷新联查</button>
+        </div>
+      </div>
+      <div id="rec-summary" class="reason-box"></div>
+      <div id="accounts" class="accounts-grid"></div>
+      <div id="red-box"></div>
+      <pre id="rec-json" class="mono"></pre>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>只读窗（窗头 + 窗行，只读）</h2><span id="win-count" class="chip"></span></div>
+      <div id="windows-box"><p class="muted">加载窗册…</p></div>
+    </section>
+
+    <section class="card">
+      <h2>完成意图旁路凭证（双轨分流留痕）</h2>
+      <div id="intents-box"><p class="muted">加载凭证…</p></div>
+    </section>
+
+    <section class="card">
+      <h2>只读归档层（未冻序列 / 异常快照）</h2>
+      <div id="archive-box"><p class="muted">加载归档…</p></div>
+    </section>
+  </div>
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/pages/freeze.js"></script>
+</body>
+</html>

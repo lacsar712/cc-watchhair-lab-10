@@ -129,6 +129,109 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
             return json_bytes({"error": "未登录"}, 401) + (None, None, None)
         return json_bytes(gate.board()) + (None, None, None)
 
+    # ---- watchhair-10 静置只读窗：完成态 × 只读窗捆死（alpha/beta/race 切口）----
+    from services import freeze_svc
+
+    def _freeze_error(exc: Exception) -> tuple:
+        payload = {"error": str(exc), "code": getattr(exc, "code", "freeze_rejected")}
+        lamp = getattr(exc, "lamp", None)
+        if lamp:
+            payload["lamp"] = lamp
+        return json_bytes(payload, 400) + (None, None, None)
+
+    def _require_login_json():
+        try:
+            return require_login(req), None
+        except PermissionError:
+            return None, json_bytes({"error": "未登录"}, 401) + (None, None, None)
+
+    def _require_write_json():
+        try:
+            return require_write(req), None
+        except PermissionError as e:
+            return None, json_bytes({"error": str(e)}, 403) + (None, None, None)
+
+    fparts = [p for p in path.strip("/").split("/") if p != ""]
+
+    if method == "GET" and fparts[:2] == ["api", "freeze"] and len(fparts) == 3:
+        _u, denied = _require_login_json()
+        if denied:
+            return denied
+        sub = fparts[2]
+        try:
+            if sub == "windows":
+                return json_bytes({"items": freeze_svc.windows_appendix()}) + (None, None, None)
+            if sub == "reconcile":
+                return json_bytes(freeze_svc.reconcile()) + (None, None, None)
+            if sub == "todo":
+                return json_bytes(freeze_svc.isochron_todo()) + (None, None, None)
+            if sub == "intents":
+                return json_bytes({"items": freeze_svc.list_intents()}) + (None, None, None)
+            if sub == "archive":
+                return json_bytes({"items": freeze_svc.list_archive()}) + (None, None, None)
+        except ValueError as e:
+            return _freeze_error(e)
+        return 404, b"not found", "text/plain", None, None, None
+
+    if method == "POST" and fparts[:2] == ["api", "freeze"] and fparts[2:3] == ["archive-sweep"]:
+        _u, denied = _require_write_json()
+        if denied:
+            return denied
+        try:
+            moved = freeze_svc.sink_unfrozen_to_archive(actor=_u["username"])
+        except ValueError as e:
+            return _freeze_error(e)
+        return json_bytes({"moved": moved, "archive": freeze_svc.list_archive()}) + (None, None, None)
+
+    if fparts[:2] == ["api", "balances"] and len(fparts) >= 3:
+        try:
+            bal_id = int(fparts[2])
+        except ValueError:
+            return json_bytes({"error": "bad id"}, 400) + (None, None, None)
+        sub = fparts[3] if len(fparts) > 3 else ""
+
+        if method == "GET" and sub == "":
+            _u, denied = _require_login_json()
+            if denied:
+                return denied
+            from services import balances_svc
+            item = balances_svc.get_item(bal_id)
+            if not item:
+                return json_bytes({"error": "记录不存在"}, 404) + (None, None, None)
+            return json_bytes({"item": item, "freeze": freeze_svc.lamp_of_balance(bal_id)}) + (None, None, None)
+
+        if method == "GET" and sub == "freeze":
+            _u, denied = _require_login_json()
+            if denied:
+                return denied
+            try:
+                return json_bytes(freeze_svc.detail(bal_id)) + (None, None, None)
+            except ValueError as e:
+                return _freeze_error(e)
+
+        if method == "POST" and sub == "complete":
+            _u, denied = _require_write_json()
+            if denied:
+                return denied
+            try:
+                result = freeze_svc.complete_balance(bal_id, body or {}, _u["username"])
+            except ValueError as e:
+                return _freeze_error(e)
+            return json_bytes(result) + (None, None, None)
+
+        if method == "POST" and sub == "rest":
+            _u, denied = _require_write_json()
+            if denied:
+                return denied
+            try:
+                rows = freeze_svc.register_readings(
+                    bal_id, (body or {}).get("readings", (body or {}).get("rest_readings")),
+                    _u["username"],
+                )
+            except ValueError as e:
+                return _freeze_error(e)
+            return json_bytes({"items": rows}) + (None, None, None)
+
     from services import API_MAP
     for slug, modname in API_MAP.items():
         base = f"/api/{slug}"
@@ -170,7 +273,7 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
                 return json_bytes({"error": "bad id"}, 400) + (None, None, None)
             svc = import_module(f"services.{modname}")
             try:
-                item = svc.update_status(item_id, str((body or {}).get("status") or ""), u["username"])
+                item = svc.update_status(item_id, str((body or {}).get("status") or ""), u["username"], body or {})
             except ValueError as e:
                 return json_bytes({"error": str(e)}, 400) + (None, None, None)
             return json_bytes({"item": item}) + (None, None, None)

@@ -7,21 +7,48 @@
   <link rel="stylesheet" href="/static/css/watchhair.css" />
 </head>
 <body>
-<aside class="timeline"><span class="brand">游丝校准台</span><a href="/movements.html">机芯入台</a><a href="/hairs.html">游丝选配</a><a href="/balances.html" class="active">摆轮装校</a><a href="/isochrons.html">等时性测</a><a href="/positions.html">位差测</a><a href="/temps.html">温度补偿</a><a href="/rates.html">走时走字</a><a href="/certs.html">出厂检定签</a><button type="button" id="btn-logout">退出登录</button></aside>
+<aside class="timeline"><span class="brand">游丝校准台</span><a href="/movements.html">机芯入台</a><a href="/hairs.html">游丝选配</a><a href="/balances.html" class="active">摆轮装校</a><a href="/freeze.html">静置只读窗</a><a href="/isochrons.html">等时性测</a><a href="/positions.html">位差测</a><a href="/temps.html">温度补偿</a><a href="/rates.html">走时走字</a><a href="/certs.html">出厂检定签</a><button type="button" id="btn-logout">退出登录</button></aside>
   <div class="page-main">
 
     <header>
-      <h1>摆轮装校</h1>
+      <h1>摆轮装校 · 洛林装校点</h1>
       <p class="muted">机芯入台 → 游丝选配 → 摆轮装校 → 等时性测 → 位差测 → 温度补偿 → 走时走字 → 出厂检定签</p>
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
-    <section class="card">
-      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
-      <div id="data-table"></div>
+
+    <section class="card freeze-bind-card">
+      <div class="card-head">
+        <h2>完成落账 · 完成态与静置只读窗捆死</h2>
+        <span id="bind-state" class="chip">窗灯待查</span>
+      </div>
+      <p class="muted">点「点完成」必须同账冻结非空静置序列：<strong>窗空则整笔回滚，完成条数零增</strong>，完成徽不亮；装校列表、只读窗附页、等时待办同拒。拒因显示在下方装校详情。</p>
+      <form id="complete-form" class="grid-form" data-write-only>
+        <label>摆轮 ID（点行内「完成」自动带入）<input id="complete-key" name="complete-key" type="text" placeholder="例如 12" required /></label>
+        <label>静置序列（逗号分隔测读值）<input id="rest-readings" name="rest-readings" type="text" placeholder="1.20,1.25,1.18；留空则取已登记暂存序列" /></label>
+        <label>备注<input id="complete-note" name="complete-note" type="text" /></label>
+        <button type="submit" id="btn-complete" data-write-only>点完成 · 冻窗落账</button>
+        <button type="button" id="btn-stage-rest" data-write-only>仅登记静置序列</button>
+      </form>
+      <div id="freeze-detail" class="reason-box muted">点击列表行的「详情」或「完成」查看窗灯与拒因…</div>
     </section>
+
     <section class="card">
-      <h2>本工序写入</h2>
+      <div class="card-head"><h2>摆轮装校列表（完成徽 · 窗灯）</h2><button type="button" id="btn-refresh">刷新</button></div>
+      <div id="balance-table"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>静置只读窗附页（本页摘要）</h2>
+        <a class="btn-link" href="/freeze.html">打开只读窗附页 / 账实联查 →</a>
+      </div>
+      <div id="window-table"></div>
+      <pre id="reconcile-box" class="mono">加载账实联查…</pre>
+    </section>
+
+    <section class="card">
+      <h2>本工序写入（通用登记）</h2>
       <form id="action-form" class="grid-form" data-write-only>
         <label>bal_no<input name="bal_no" type="text" required /></label>
         <label>hair_no<input name="hair_no" type="text" required /></label>

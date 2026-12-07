@@ -32,6 +32,10 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
         raise ValueError("delta_s不能为空")
     if data.get("status") in (None, ""):
         raise ValueError("status不能为空")
+    # watchhair-10 乙轨：等时性测改读静置只读窗集合。
+    # 无窗完成（完成有、窗无的假绿）一律拒入，不得刷成可测等时。
+    from services import freeze_svc
+    freeze_svc.assert_bal_eligible(str(data.get("bal_no") or ""))
     data["delta_s"] = float(data["delta_s"])
     data["created_at"] = now_iso()
     data["updated_at"] = now_iso()

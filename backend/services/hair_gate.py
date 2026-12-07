@@ -3,6 +3,7 @@
 from __future__ import annotations
 from typing import Any
 from db import connect
+from services import freeze_svc
 
 
 def snapshot(ref: str = "") -> dict[str, Any]:
@@ -26,13 +27,26 @@ def snapshot(ref: str = "") -> dict[str, Any]:
             "ok": ok,
             "detail": ("已有记录" if ok else "尚无记录") + (f" · 引用={ref}" if ref else ""),
         })
+    # watchhair-10：静置只读窗冻结账联查（完成态 × 只读窗账实）
+    freeze = {
+        "title": "静置只读窗",
+        "reconcile": freeze_svc.reconcile(),
+        "todo": freeze_svc.isochron_todo(),
+        "windows": freeze_svc.windows_appendix(limit=20),
+    }
+    checks.append({
+        "title": "rest_window",
+        "ok": bool(freeze["reconcile"]["ok"]),
+        "detail": freeze["reconcile"]["summary_zh"] + (f" · 引用={ref}" if ref else ""),
+    })
     from services.rules import rules_bundle
     return {
         "ref": ref,
         "pages": out,
         "rules": rules_bundle(),
+        "freeze": freeze,
         "readiness": {
-            "summary_zh": "联读齐套概览（基线占位，功能题再钉门闩）",
+            "summary_zh": "联读齐套概览：静置只读窗与完成态捆死对账（watchhair-10 冻结切口）",
             "checks": checks,
         },
     }
@@ -44,6 +58,20 @@ def triage() -> dict[str, Any]:
     for c in snap["readiness"]["checks"]:
         if not c["ok"]:
             items.append({"kind": "缺册", "ref": c["title"], "text": c["detail"]})
+    # 冻结红账：完成有、窗无 / 窗空 / 倒挂 / 双窗 —— 装校席与等时册同拒
+    rec = snap["freeze"]["reconcile"]
+    for r in rec["red_windowless_completed"]:
+        items.append({"kind": "冻结红账", "ref": "rest_window",
+                      "text": f"{r['bal_no']}（id={r['bal_id']}）{r['reason']}"})
+    for r in rec["red_orphan_window"]:
+        items.append({"kind": "冻结红账", "ref": "rest_window",
+                      "text": f"窗 {r['window_no']} 账实倒挂：{r.get('balance_status')}"})
+    for r in rec["red_empty_window"]:
+        items.append({"kind": "冻结红账", "ref": "rest_window",
+                      "text": f"窗 {r['window_no']} 窗行零行，不得视为已冻"})
+    for d in rec["duplicate_windows"]:
+        items.append({"kind": "冻结红账", "ref": "rest_window",
+                      "text": f"重复只读窗：{d}"})
     from services.rules import all_rule_entries
     for e in all_rule_entries():
         if e.get("status") in {"草稿", "试焙", "试煮", "试凝", "试拆", "试配", "失败"}:
